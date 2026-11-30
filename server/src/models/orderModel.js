@@ -1,6 +1,22 @@
 const { dbRun, dbGet, dbAll } = require('../middlewares_helpers/sqlite3_helpers');
 
-const findAllOrders = async () => {
+const findAllOrders = async ({ status, q } = {}) => {
+  const where = [];
+  const params = [];
+
+  if (typeof status === 'string' && status.trim()) {
+    where.push('orders.status = ?');
+    params.push(status.trim());
+  }
+
+  if (typeof q === 'string' && q.trim()) {
+    const like = `%${q.trim()}%`;
+    where.push(
+      '(orders.id LIKE ? OR COALESCE(customers.name, orders.customer) LIKE ? OR orders.service LIKE ?)'
+    );
+    params.push(like, like, like);
+  }
+
   return await dbAll(`
     SELECT orders.id, orders.customer_id AS customerId,
            COALESCE(customers.name, orders.customer) AS customer,
@@ -8,8 +24,9 @@ const findAllOrders = async () => {
            orders.amount, orders.weight
     FROM orders
     LEFT JOIN customers ON customers.id = orders.customer_id
+    ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
     ORDER BY orders.created_at DESC
-  `);
+  `, params);
 };
 
 const findOrderById = async (id) => {

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, ChangeEvent } from 'react';
 import { Customer, Order } from '../../types';
+import { useToast } from '../ui/Toast/ToastProvider';
 import './CustomerDetailModal.css';
 
 interface CustomerDetailModalProps {
@@ -68,14 +69,15 @@ const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
     0
   );
 
-  const latestOrder =
-    orders.length > 0
-      ? orders.reduce((previous, current) =>
-          new Date(previous.date) > new Date(current.date)
-            ? previous
-            : current
-        )
-      : null;
+  // Terbaru dulu (tanggal desc, lalu id desc), maksimal 5; dihitung dari state orders terkini.
+  const recentOrders = [...orders]
+    .sort((a, b) => {
+      const diff = new Date(b.date).getTime() - new Date(a.date).getTime();
+      if (diff !== 0 && !Number.isNaN(diff)) return diff;
+      return b.id < a.id ? -1 : b.id > a.id ? 1 : 0;
+    })
+    .slice(0, 5);
+  const latestOrder = recentOrders[0] ?? null;
 
   const handleInputChange = (
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -117,6 +119,8 @@ const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
     return Object.keys(newErrors).length === 0;
   };
 
+  const toast = useToast();
+
   const handleSave = async () => {
     if (!validateForm()) return;
 
@@ -142,7 +146,7 @@ const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Terjadi kesalahan';
-      window.alert(`Gagal menyimpan perubahan: ${message}`);
+      toast.error(`Gagal menyimpan perubahan: ${message}`);
     } finally {
       setIsSaving(false);
     }
@@ -358,28 +362,30 @@ const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
           </div>
         </div>
 
-        {latestOrder ? (
+        {recentOrders.length > 0 ? (
           <div className="detail-section">
             <h3 className="section-title">Pesanan Terbaru</h3>
-            <div className="latest-order-card">
-              <div className="latest-order-info">
-                <span className="order-id">{latestOrder.id}</span>
-                <span className="order-date">{latestOrder.date}</span>
-                <span className="order-service">
-                  {latestOrder.service || 'Layanan'}
-                </span>
-                <span
-                  className={`badge badge--${
-                    latestOrder.status === 'Selesai' ? 'success' : 'info'
-                  }`}
-                >
-                  {latestOrder.status}
-                </span>
-                <span className="order-amount">
-                  Rp {getAmountNumber(latestOrder.amount).toLocaleString('id-ID')}
-                </span>
+            {recentOrders.map((order) => (
+              <div className="latest-order-card" key={order.id}>
+                <div className="latest-order-info">
+                  <span className="order-id">{order.id}</span>
+                  <span className="order-date">{order.date}</span>
+                  <span className="order-service">
+                    {order.service || 'Layanan'}
+                  </span>
+                  <span
+                    className={`badge badge--${
+                      order.status === 'Selesai' ? 'success' : 'info'
+                    }`}
+                  >
+                    {order.status}
+                  </span>
+                  <span className="order-amount">
+                    Rp {getAmountNumber(order.amount).toLocaleString('id-ID')}
+                  </span>
+                </div>
               </div>
-            </div>
+            ))}
           </div>
         ) : (
           <div className="empty-state">

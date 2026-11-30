@@ -1,4 +1,5 @@
 const customerModel = require('../models/customerModel');
+const { emit } = require('../realtime');
 
 const success = (res, code, message, data = null) =>
   res.status(code).json({ success: true, message, data });
@@ -42,6 +43,7 @@ const createCustomer = async (req, res) => {
       address,
     });
 
+    emit('customer:created', customer, `Pelanggan baru: ${customer.name}`);
     success(res, 201, 'Pelanggan berhasil dibuat', customer);
   } catch (error) {
     console.error('[createCustomer]', error);
@@ -82,6 +84,7 @@ const updateCustomer = async (req, res) => {
       return fail(res, 404, 'Pelanggan tidak ditemukan');
     }
 
+    emit('customer:updated', customer, `Data pelanggan ${customer.name} diperbarui`);
     success(res, 200, 'Data pelanggan berhasil diperbarui', customer);
   } catch (error) {
     console.error('[updateCustomer]', error);

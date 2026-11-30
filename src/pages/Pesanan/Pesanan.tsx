@@ -1,13 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Card from '../../components/ui/Card';
 import Badge, { BadgeVariant } from '../../components/ui/Badge';
 import OrderModal from '../../pages/Pesanan/OrderModal';
 import EditStatusModal from '../../pages/Pesanan/EditStatusModal';
 import DeleteConfirmModal from '../../pages/Pesanan/DeleteConfirmModal';
-import { authHeader } from '../../api/client';
+import { API_BASE, authHeader } from '../../api/client';
+import { markLocalChange } from '../../api/socket';
+import { useToast } from '../../components/ui/Toast/ToastProvider';
+import { useRealtime } from '../../hooks/useRealtime';
 import './Pesanan.css';
 
-const API_URL = 'http://localhost:3001/api/orders';
+const API_URL = `${API_BASE}/orders`;
 
 interface PesananOrder {
   id: string;
@@ -83,9 +86,10 @@ const Pesanan: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState('Semua');
   const [searchTerm, setSearchTerm] = useState('');
   const [orderToDelete, setOrderToDelete] = useState<PesananOrder | null>(null);
+  const [highlightIds, setHighlightIds] = useState<string[]>([]);
+  const toast = useToast();
 
-  useEffect(() => {
-    const loadOrders = async () => {
+  const loadOrders = useCallback(async () => {
       try {
         const response = await fetch(API_URL, { headers: authHeader() });
         const result = await response.json();
@@ -95,6 +99,7 @@ const Pesanan: React.FC = () => {
         }
 
         setOrders((result.data || []).map((order: ApiOrder) => formatApiOrder(order)));
+        setOrdersError('');
       } catch (error) {
         const message =
           error instanceof Error ? error.message : 'Terjadi kesalahan';
@@ -102,10 +107,26 @@ const Pesanan: React.FC = () => {
       } finally {
         setOrdersLoading(false);
       }
-    };
-
-    loadOrders();
   }, []);
+
+  useEffect(() => {
+    loadOrders();
+  }, [loadOrders]);
+
+  useRealtime(
+    ['order:created', 'order:updated', 'order:deleted'],
+    (event, payload, isLocal) => {
+      if (isLocal) return;
+      loadOrders();
+      if (event !== 'order:deleted' && payload?.id) {
+        setHighlightIds((cur) => [...cur, payload.id]);
+        window.setTimeout(
+          () => setHighlightIds((cur) => cur.filter((id) => id !== payload.id)),
+          3000
+        );
+      }
+    }
+  );
 
   const handleAddOrder = async (newOrder: PesananOrder) => {
     try {
@@ -138,12 +159,14 @@ const Pesanan: React.FC = () => {
       }
 
       const savedOrder = result.data as ApiOrder;
+      markLocalChange(`order:created:${savedOrder.id}`);
       setOrders((current) => [formatApiOrder(savedOrder), ...current]);
       setIsAddModalOpen(false);
+      toast.success(result.message || 'Pesanan berhasil dibuat');
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Terjadi kesalahan';
-      window.alert(`Gagal menyimpan pesanan: ${message}`);
+      toast.error(`Gagal menyimpan pesanan: ${message}`);
     }
   };
 
@@ -165,14 +188,16 @@ const Pesanan: React.FC = () => {
         throw new Error(result.message || 'Gagal menghapus pesanan');
       }
 
+      markLocalChange(`order:deleted:${orderToDelete.id}`);
       setOrders((current) =>
         current.filter((order) => order.id !== orderToDelete.id)
       );
       setOrderToDelete(null);
+      toast.success(result.message || 'Pesanan berhasil dihapus');
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Terjadi kesalahan';
-      window.alert(`Gagal menghapus pesanan: ${message}`);
+      toast.error(`Gagal menghapus pesanan: ${message}`);
     }
   };
 
@@ -195,11 +220,13 @@ const Pesanan: React.FC = () => {
       setOrders((current) =>
         current.map((order) => (order.id === id ? updatedOrder : order))
       );
+      markLocalChange(`order:updated:${id}`);
       setEditingOrder(null);
+      toast.success(result.message || 'Status pesanan berhasil diperbarui');
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Terjadi kesalahan';
-      window.alert(`Gagal memperbarui status: ${message}`);
+      toast.error(`Gagal memperbarui status: ${message}`);
     }
   };
 
@@ -213,7 +240,7 @@ const Pesanan: React.FC = () => {
     return matchesStatus && matchesSearch;
   });
 
-  const filterOptions = ['Semua', 'Menunggu', 'Dalam Proses', 'Selesai'];
+  const filterOptions = ['Semua', 'Menunggu', 'Dalam Proses', 'Selesai', 'Dibatalkan'];
 
   return (
     <div className="pesanan">
@@ -276,7 +303,7 @@ const Pesanan: React.FC = () => {
         <div className="table-header">
           <span className="table-count">
             {ordersLoading
-              ? 'Memuat pesanan...'
+              ? <><span className="spinner" />Memuat pesanan...</>
               : `Menampilkan ${filteredOrders.length} pesanan`}
           </span>
         </div>
@@ -298,7 +325,10 @@ const Pesanan: React.FC = () => {
               </thead>
               <tbody>
                 {filteredOrders.map((order) => (
-                  <tr key={order.id}>
+                  <tr
+                    key={order.id}
+                    className={highlightIds.includes(order.id) ? 'row-highlight' : ''}
+                  >
                     <td>
                       <span className="order-id">{order.id}</span>
                     </td>
@@ -341,8 +371,11 @@ const Pesanan: React.FC = () => {
           !ordersLoading && (
             <div className="empty-state">
               <p className="empty-state__text">
-                Tidak ada pesanan yang cocok dengan pencarian "{searchTerm}" dan
-                status "{statusFilter}".
+                {searchTerm.trim()
+                  ? `Tidak ada pesanan yang cocok dengan pencarian "${searchTerm}" dan status "${statusFilter}".`
+                  : statusFilter === 'Semua'
+                    ? 'Belum ada pesanan.'
+                    : `Belum ada pesanan dengan status "${statusFilter}".`}
               </p>
             </div>
           )
@@ -366,7 +399,7 @@ const Pesanan: React.FC = () => {
 
       <DeleteConfirmModal
         isOpen={!!orderToDelete}
-        orderId={orderToDelete?.id || ''}
+        itemName={orderToDelete?.id || ''}
         onClose={() => setOrderToDelete(null)}
         onConfirm={handleConfirmDelete}
       />

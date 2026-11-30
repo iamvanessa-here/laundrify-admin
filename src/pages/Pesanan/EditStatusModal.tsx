@@ -10,15 +10,22 @@ interface SimpleOrder {
 interface EditStatusModalProps {
   order: SimpleOrder;
   onClose: () => void;
-  onSave: (id: string, newStatus: string) => void;
+  onSave: (id: string, newStatus: string) => void | Promise<void>;
 }
 
 const EditStatusModal: React.FC<EditStatusModalProps> = ({ order, onClose, onSave }) => {
   const [status, setStatus] = useState<string>(order.status);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    onSave(order.id, status);
+    setIsSaving(true);
+    try {
+      await onSave(order.id, status);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -49,12 +56,13 @@ const EditStatusModal: React.FC<EditStatusModalProps> = ({ order, onClose, onSav
               <option value="Menunggu">Menunggu</option>
               <option value="Dalam Proses">Dalam Proses</option>
               <option value="Selesai">Selesai</option>
+              <option value="Dibatalkan">Dibatalkan</option>
             </select>
           </div>
 
           <div className="modal-footer">
             <button type="button" className="btn-secondary" onClick={onClose}>Batal</button>
-            <button type="submit" className="btn-primary">Simpan Perubahan</button>
+            <button type="submit" className="btn-primary" disabled={isSaving}>{isSaving ? 'Menyimpan...' : 'Simpan Perubahan'}</button>
           </div>
         </form>
       </div>

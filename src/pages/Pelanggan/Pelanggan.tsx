@@ -1,18 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Card from '../../components/ui/Card';
 import StatCard from '../../components/Pelanggan/StatCard';
 import AddCustomerModal from '../../components/Pelanggan/AddCustomerModal';
 import CustomerDetailModal from '../../components/Pelanggan/CustomerDetailModal';
 import Pagination from '../../components/Pelanggan/Pagination';
-import type { Customer, Order, ToastState } from '../../types';
-import { authHeader } from '../../api/client';
+import type { Customer, Order } from '../../types';
+import { API_BASE, authHeader } from '../../api/client';
+import { markLocalChange } from '../../api/socket';
+import { useToast } from '../../components/ui/Toast/ToastProvider';
+import { useRealtime } from '../../hooks/useRealtime';
 import './Pelanggan.css';
 
-const CUSTOMERS_API_URL = 'http://localhost:3001/api/customers';
-const ORDERS_API_URL = 'http://localhost:3001/api/orders';
+const CUSTOMERS_API_URL = `${API_BASE}/customers`;
+const ORDERS_API_URL = `${API_BASE}/orders`;
 const ITEMS_PER_PAGE = 10;
 
-type SortOrder = 'terbaru' | 'terlama';
 type ApiOrder = Order & {
   customer?: string;
   customerId?: string;
@@ -64,10 +66,9 @@ const Pelanggan = () => {
   const [orders, setOrders] = useState<ApiOrder[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [apiError, setApiError] = useState('');
-  const [toast, setToast] = useState<ToastState | null>(null);
+  const toast = useToast();
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [sortOrder, setSortOrder] = useState<SortOrder>('terbaru');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedMonth, setSelectedMonth] = useState(
     new Date().toISOString().slice(0, 7)
@@ -76,8 +77,7 @@ const Pelanggan = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
 
-  useEffect(() => {
-    const loadData = async () => {
+  const loadData = useCallback(async () => {
       try {
         const [customersResponse, ordersResponse] = await Promise.all([
           fetch(CUSTOMERS_API_URL, { headers: authHeader() }),
@@ -99,6 +99,7 @@ const Pelanggan = () => {
 
         setCustomers(customersResult.data || []);
         setOrders(ordersResult.data || []);
+        setApiError('');
       } catch (error) {
         const message =
           error instanceof Error ? error.message : 'Terjadi kesalahan';
@@ -106,10 +107,19 @@ const Pelanggan = () => {
       } finally {
         setIsLoading(false);
       }
-    };
-
-    loadData();
   }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  useRealtime(
+    ['customer:created', 'customer:updated', 'order:created', 'order:updated', 'order:deleted'],
+    (_event, _payload, isLocal) => {
+      if (isLocal) return;
+      loadData();
+    }
+  );
 
   const filteredAndSortedCustomers = useMemo(() => {
     const term = searchTerm.toLowerCase();
@@ -129,11 +139,11 @@ const Pelanggan = () => {
       if (dateA === null) return 1;
       if (dateB === null) return -1;
 
-      return sortOrder === 'terbaru' ? dateB - dateA : dateA - dateB;
+      return dateB - dateA; // transaksi terbaru lebih dulu
     });
 
     return result;
-  }, [customers, orders, searchTerm, sortOrder]);
+  }, [customers, orders, searchTerm]);
 
   const totalPages = Math.ceil(
     filteredAndSortedCustomers.length / ITEMS_PER_PAGE
@@ -176,11 +186,6 @@ const Pelanggan = () => {
     setCurrentPage(1);
   };
 
-  const handleSortChange = (value: SortOrder) => {
-    setSortOrder(value);
-    setCurrentPage(1);
-  };
-
   const handleAddCustomer = async (newCustomer: Customer) => {
     setApiError('');
 
@@ -197,13 +202,15 @@ const Pelanggan = () => {
         throw new Error(result.message || 'Gagal menyimpan pelanggan');
       }
 
+      markLocalChange(`customer:created:${result.data.id}`);
       setCustomers((current) => [result.data, ...current]);
       setIsAddModalOpen(false);
       setCurrentPage(1);
+      toast.success(result.message || 'Pelanggan berhasil dibuat');
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Terjadi kesalahan';
-      setApiError(`Gagal menyimpan pelanggan: ${message}`);
+      toast.error(`Gagal menyimpan pelanggan: ${message}`);
     }
   };
 
@@ -248,30 +255,18 @@ const Pelanggan = () => {
         );
       }
 
+      markLocalChange(`customer:updated:${customerId}`);
       setSelectedCustomer(savedCustomer);
-      setToast({
-        type: 'success',
-        message: 'Data pelanggan berhasil diperbarui!',
-      });
-      window.setTimeout(() => setToast(null), 3000);
+      toast.success(result.message || 'Data pelanggan berhasil diperbarui');
 
       return savedCustomer;
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Terjadi kesalahan';
-      setApiError(`Gagal memperbarui pelanggan: ${message}`);
-      throw error;
+      throw error; // ditampilkan sebagai toast oleh CustomerDetailModal
     }
   };
 
   return (
     <div className="pelanggan">
-      {toast && (
-        <div className={`toast toast--${toast.type}`}>
-          ✓ {toast.message}
-        </div>
-      )}
-
       <div className="stats-grid">
         <StatCard
           title="Total Pelanggan"
@@ -332,17 +327,6 @@ const Pelanggan = () => {
               onChange={(event) => handleSearchChange(event.target.value)}
             />
           </div>
-
-          <select
-            className="sort-select"
-            value={sortOrder}
-            onChange={(event) =>
-              handleSortChange(event.target.value as SortOrder)
-            }
-          >
-            <option value="terbaru">Transaksi Terbaru</option>
-            <option value="terlama">Transaksi Terlama</option>
-          </select>
         </div>
 
         <button

@@ -1,4 +1,5 @@
 const serviceModel = require('../models/serviceModel');
+const { emit } = require('../realtime');
 
 const allowedStatuses = ['Aktif', 'Nonaktif'];
 
@@ -80,6 +81,7 @@ const createService = async (req, res) => {
     }
 
     const service = await serviceModel.createService(body);
+    emit('service:created', service, `Layanan baru: ${service.name}`);
     success(res, 201, 'Layanan berhasil dibuat', service);
   } catch (error) {
     console.error('[createService]', error);
@@ -107,6 +109,7 @@ const updateService = async (req, res) => {
       return fail(res, 404, 'Layanan tidak ditemukan');
     }
 
+    emit('service:updated', service, `Layanan ${service.name} diperbarui`);
     success(res, 200, 'Layanan berhasil diperbarui', service);
   } catch (error) {
     console.error('[updateService]', error);
@@ -121,12 +124,18 @@ const updateService = async (req, res) => {
 
 const deleteService = async (req, res) => {
   try {
+    const existing = await serviceModel.findServiceById(req.params.id);
     const deleted = await serviceModel.deleteService(req.params.id);
 
     if (!deleted) {
       return fail(res, 404, 'Layanan tidak ditemukan');
     }
 
+    emit(
+      'service:deleted',
+      { id: Number(req.params.id) },
+      `Layanan ${existing ? existing.name : req.params.id} dihapus`
+    );
     success(res, 200, 'Layanan berhasil dihapus');
   } catch (error) {
     console.error('[deleteService]', error);

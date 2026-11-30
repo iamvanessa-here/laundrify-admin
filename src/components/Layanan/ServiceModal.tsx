@@ -15,7 +15,7 @@ interface ServiceData {
 interface ServiceModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: ServiceData) => void;
+  onSave: (data: ServiceData) => void | Promise<void>;
   initialData?: ServiceData | null;
 }
 
@@ -54,7 +54,9 @@ const ServiceModal: React.FC<ServiceModalProps> = ({ isOpen, onClose, onSave, in
     if (errors[name]) setErrors(prev => ({ ...prev, [name]: '' }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const newErrors: Record<string, string> = {};
 
@@ -67,12 +69,17 @@ const ServiceModal: React.FC<ServiceModalProps> = ({ isOpen, onClose, onSave, in
       return;
     }
 
-    onSave({
-      ...formData,
-      id: initialData?.id || Date.now(),
-      price: formData.price,
-      minOrder: Number(formData.minOrder),
-    });
+    setIsSaving(true);
+    try {
+      await onSave({
+        ...formData,
+        id: initialData?.id || Date.now(),
+        price: formData.price,
+        minOrder: Number(formData.minOrder),
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   if (!isOpen) return null;
@@ -141,7 +148,7 @@ const ServiceModal: React.FC<ServiceModalProps> = ({ isOpen, onClose, onSave, in
 
           <div className="modal-footer">
             <button type="button" className="btn-secondary" onClick={onClose}>Batal</button>
-            <button type="submit" className="btn-primary">Simpan Layanan</button>
+            <button type="submit" className="btn-primary" disabled={isSaving}>{isSaving ? 'Menyimpan...' : 'Simpan Layanan'}</button>
           </div>
         </form>
       </div>

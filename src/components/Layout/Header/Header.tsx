@@ -1,6 +1,7 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { API_BASE, getToken, clearToken } from '../../../api/client';
+import { disconnectSocket } from '../../../api/socket';
 import './Header.css';
 
 export interface HeaderProps {
@@ -27,6 +28,7 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
     } catch {
       // Server tidak terjangkau: tetap keluar di sisi browser.
     }
+    disconnectSocket();
     clearToken();
     navigate('/login', { replace: true });
   };

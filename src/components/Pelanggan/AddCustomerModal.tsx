@@ -22,7 +22,7 @@ interface ExistingCustomer {
 
 interface AddCustomerModalProps {
   onClose: () => void;
-  onAdd: (customer: CustomerFormData & { id: string; regDate: string }) => void;
+  onAdd: (customer: CustomerFormData & { id: string; regDate: string }) => void | Promise<void>;
   existingCustomers: ExistingCustomer[];
 }
 
@@ -49,7 +49,9 @@ const AddCustomerModal: React.FC<AddCustomerModalProps> = ({
     }
   };
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const newErrors: FormErrors = {};
 
@@ -93,7 +95,12 @@ const AddCustomerModal: React.FC<AddCustomerModalProps> = ({
       regDate: new Date().toISOString().split('T')[0]
     };
     
-    onAdd(newCustomer);
+    setIsSaving(true);
+    try {
+      await onAdd(newCustomer);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -160,7 +167,7 @@ const AddCustomerModal: React.FC<AddCustomerModalProps> = ({
 
           <div className="modal-footer">
             <button type="button" className="btn-secondary" onClick={onClose}>Batal</button>
-            <button type="submit" className="btn-primary">Simpan Pelanggan</button>
+            <button type="submit" className="btn-primary" disabled={isSaving}>{isSaving ? 'Menyimpan...' : 'Simpan Pelanggan'}</button>
           </div>
         </form>
       </div>

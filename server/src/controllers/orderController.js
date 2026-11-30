@@ -1,4 +1,5 @@
 const orderModel = require('../models/orderModel');
+const { emit } = require('../realtime');
 
 const allowedStatuses = [
   'Menunggu',
@@ -15,7 +16,10 @@ const fail = (res, code, message, error = null) =>
 
 const getAllOrders = async (req, res) => {
   try {
-    const orders = await orderModel.findAllOrders();
+    const orders = await orderModel.findAllOrders({
+      status: req.query.status,
+      q: req.query.q,
+    });
     success(res, 200, 'Berhasil mengambil semua pesanan', orders);
   } catch (error) {
     console.error('[getAllOrders]', error);
@@ -78,6 +82,7 @@ const createOrder = async (req, res) => {
       weight: parsedWeight,
     });
 
+    emit('order:created', order, `Pesanan baru dari ${order.customer}`);
     success(res, 201, 'Pesanan berhasil dibuat', order);
   } catch (error) {
     console.error('[createOrder]', error);
@@ -87,12 +92,18 @@ const createOrder = async (req, res) => {
 
 const deleteOrder = async (req, res) => {
   try {
+    const existing = await orderModel.findOrderById(req.params.id);
     const deleted = await orderModel.deleteOrder(req.params.id);
 
     if (!deleted) {
       return fail(res, 404, 'Pesanan tidak ditemukan');
     }
 
+    emit(
+      'order:deleted',
+      { id: req.params.id },
+      `Pesanan ${req.params.id} dari ${existing ? existing.customer : 'pelanggan'} dihapus`
+    );
     success(res, 200, 'Pesanan berhasil dihapus');
   } catch (error) {
     console.error('[deleteOrder]', error);
@@ -114,6 +125,11 @@ const updateOrderStatus = async (req, res) => {
       return fail(res, 404, 'Pesanan tidak ditemukan');
     }
 
+    emit(
+      'order:updated',
+      order,
+      `Status pesanan ${order.id} (${order.customer}) menjadi ${order.status}`
+    );
     success(res, 200, 'Status pesanan berhasil diperbarui', order);
   } catch (error) {
     console.error('[updateOrderStatus]', error);

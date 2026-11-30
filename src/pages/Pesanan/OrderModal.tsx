@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { authHeader } from '../../api/client';
+import { API_BASE, authHeader } from '../../api/client';
 import './OrderModal.css';
 
-const CUSTOMERS_API_URL = 'http://localhost:3001/api/customers';
-const SERVICES_API_URL = 'http://localhost:3001/api/services';
+const CUSTOMERS_API_URL = `${API_BASE}/customers`;
+const SERVICES_API_URL = `${API_BASE}/services`;
 
 interface Customer {
   id: string;

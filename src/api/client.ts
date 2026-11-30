@@ -1,4 +1,10 @@
-export const API_BASE = 'http://localhost:3001/api';
+/* Alamat server dari .env (REACT_APP_API_URL), mis. http://192.168.1.10:3001 */
+export const ORIGIN = (
+  process.env.REACT_APP_API_URL || 'http://localhost:3001'
+).replace(/\/+$/, '');
+export const API_BASE = `${ORIGIN}/api/v1`;
+export const SOCKET_URL = ORIGIN;
+
 const TOKEN_KEY = 'laundrify_token';
 
 export const getToken = (): string | null => localStorage.getItem(TOKEN_KEY);
