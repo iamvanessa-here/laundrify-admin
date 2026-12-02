@@ -7,3 +7,4 @@ router.post('/login', authController.login);
 router.post('/logout', requireAuth, authController.logout);
 
 module.exports = router;
+
