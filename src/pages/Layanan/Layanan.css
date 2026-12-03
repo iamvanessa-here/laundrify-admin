@@ -35,11 +35,6 @@
   min-width: 180px;
 }
 
-.form-select:focus {
-  border-color: var(--color-primary, #2563EB);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-}
-
 /* Styling Tombol Tambah Layanan */
 .btn-add-service {
   display: inline-flex;

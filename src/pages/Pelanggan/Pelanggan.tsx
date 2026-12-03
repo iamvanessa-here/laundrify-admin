@@ -76,6 +76,12 @@ const Pelanggan = () => {
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const [modalMode, setModalMode] = useState<'view' | 'edit'>('view');
+
+  const openCustomerModal = (customer: Customer, mode: 'view' | 'edit') => {
+    setModalMode(mode);
+    setSelectedCustomer(customer);
+  };
 
   const loadData = useCallback(async () => {
       try {
@@ -256,7 +262,6 @@ const Pelanggan = () => {
       }
 
       markLocalChange(`customer:updated:${customerId}`);
-      setSelectedCustomer(savedCustomer);
       toast.success(result.message || 'Data pelanggan berhasil diperbarui');
 
       return savedCustomer;
@@ -272,8 +277,8 @@ const Pelanggan = () => {
           title="Total Pelanggan"
           value={stats.total}
           icon="users"
-          color="#2563EB"
-          bg="#DBEAFE"
+          color="var(--color-primary)"
+          bg="var(--color-primary-light)"
         />
         <StatCard
           title="Pelanggan Baru"
@@ -385,11 +390,7 @@ const Pelanggan = () => {
                   );
 
                   return (
-                    <tr
-                      key={customer.id}
-                      onClick={() => setSelectedCustomer(customer)}
-                      className="clickable-row"
-                    >
+                    <tr key={customer.id}>
                       <td className="font-medium">{customer.name}</td>
                       <td>{customer.email}</td>
                       <td>{customer.whatsapp}</td>
@@ -398,36 +399,44 @@ const Pelanggan = () => {
                         Rp {totalSpent.toLocaleString('id-ID')}
                       </td>
                       <td>
-                        <button
-                          type="button"
-                          className="btn-icon"
-                          title="Lihat & Edit Detail"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setSelectedCustomer(customer);
-                          }}
-                        >
-                          <svg
-                            width="16"
-                            height="16"
-                            viewBox="0 0 16 16"
-                            fill="none"
+                        <div className="action-buttons">
+                          <button
+                            type="button"
+                            className="btn-icon"
+                            title="Lihat Detail"
+                            aria-label="Lihat Detail"
+                            onClick={() => openCustomerModal(customer, 'view')}
                           >
-                            <path
-                              d="M8 3C4.5 3 2 8 2 8C2 8 4.5 13 8 13C11.5 13 14 8 14 8C14 8 11.5 3 8 3Z"
-                              stroke="currentColor"
-                              strokeWidth="1.5"
-                              strokeLinejoin="round"
-                            />
-                            <circle
-                              cx="8"
-                              cy="8"
-                              r="2"
-                              stroke="currentColor"
-                              strokeWidth="1.5"
-                            />
-                          </svg>
-                        </button>
+                            <svg
+                              width="16"
+                              height="16"
+                              viewBox="0 0 16 16"
+                              fill="none"
+                            >
+                              <path
+                                d="M8 3C4.5 3 2 8 2 8C2 8 4.5 13 8 13C11.5 13 14 8 14 8C14 8 11.5 3 8 3Z"
+                                stroke="currentColor"
+                                strokeWidth="1.5"
+                                strokeLinejoin="round"
+                              />
+                              <circle
+                                cx="8"
+                                cy="8"
+                                r="2"
+                                stroke="currentColor"
+                                strokeWidth="1.5"
+                              />
+                            </svg>
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-icon"
+                            title="Edit Pelanggan"
+                            onClick={() => openCustomerModal(customer, 'edit')}
+                          >
+                            Edit
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -467,6 +476,7 @@ const Pelanggan = () => {
       {selectedCustomer && (
         <CustomerDetailModal
           customer={selectedCustomer}
+          mode={modalMode}
           orders={getCustomerOrders(orders, selectedCustomer, customers)}
           onClose={() => setSelectedCustomer(null)}
           onUpdate={handleUpdateCustomer}

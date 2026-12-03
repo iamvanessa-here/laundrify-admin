@@ -282,51 +282,23 @@ const OrderModal: React.FC<OrderModalProps> = ({ onClose, onAdd }) => {
               {showCustomerResults &&
                 customerSearch.trim() &&
                 !selectedCustomer && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      zIndex: 10,
-                      top: '100%',
-                      left: 0,
-                      right: 0,
-                      maxHeight: '180px',
-                      overflowY: 'auto',
-                      background: '#fff',
-                      border: '1px solid #d1d5db',
-                      borderRadius: '8px',
-                      boxShadow: '0 4px 12px rgba(0,0,0,0.12)',
-                    }}
-                  >
+                  <div className="customer-results">
                     {matchingCustomers.length > 0 ? (
                       matchingCustomers.map((customer) => (
                         <button
                           key={customer.id}
                           type="button"
+                          className="customer-results__item"
                           onClick={() => handleSelectCustomer(customer)}
-                          style={{
-                            display: 'block',
-                            width: '100%',
-                            padding: '10px 12px',
-                            border: 0,
-                            background: '#fff',
-                            textAlign: 'left',
-                            cursor: 'pointer',
-                          }}
                         >
                           <strong>{customer.name}</strong>
-                          <span
-                            style={{
-                              display: 'block',
-                              fontSize: '0.875rem',
-                              color: '#64748b',
-                            }}
-                          >
+                          <span className="customer-results__phone">
                             {customer.whatsapp}
                           </span>
                         </button>
                       ))
                     ) : (
-                      <p style={{ padding: '10px 12px', margin: 0 }}>
+                      <p className="customer-results__empty">
                         Pelanggan tidak ditemukan. Daftarkan dulu di menu
                         Pelanggan.
                       </p>

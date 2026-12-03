@@ -1,4 +1,5 @@
 import React, { useState, ChangeEvent, FormEvent } from 'react';
+import { isValidWhatsapp, sanitizeWhatsapp, WHATSAPP_FORMAT_MESSAGE } from '../../utils/phone';
 import './AddCustomerModal.css';
 
 interface CustomerFormData {
@@ -41,8 +42,10 @@ const AddCustomerModal: React.FC<AddCustomerModalProps> = ({
 
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    const newValue = name === 'whatsapp' ? value.replace(/\D/g, '') : value;
-    setFormData(prev => ({ ...prev, [name]: newValue }));
+    setFormData(prev => ({
+      ...prev,
+      [name]: name === 'whatsapp' ? sanitizeWhatsapp(value, prev.whatsapp) : value
+    }));
     const errorKey = name as keyof FormErrors;
     if (errors[errorKey]) {
       setErrors(prev => ({ ...prev, [errorKey]: '' }));
@@ -68,6 +71,8 @@ const AddCustomerModal: React.FC<AddCustomerModalProps> = ({
     
     if (!formData.whatsapp || formData.whatsapp.trim() === '') {
       newErrors.whatsapp = 'Nomor WhatsApp wajib diisi';
+    } else if (!isValidWhatsapp(formData.whatsapp)) {
+      newErrors.whatsapp = WHATSAPP_FORMAT_MESSAGE;
     }
     
     if (!formData.address || formData.address.trim() === '') {

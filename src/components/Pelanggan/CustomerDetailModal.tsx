@@ -1,10 +1,12 @@
 import React, { useEffect, useState, ChangeEvent } from 'react';
 import { Customer, Order } from '../../types';
 import { useToast } from '../ui/Toast/ToastProvider';
+import { isValidWhatsapp, sanitizeWhatsapp, WHATSAPP_FORMAT_MESSAGE } from '../../utils/phone';
 import './CustomerDetailModal.css';
 
 interface CustomerDetailModalProps {
   customer: Customer;
+  mode: 'view' | 'edit';
   orders: Order[];
   onClose: () => void;
   onUpdate: (
@@ -27,29 +29,20 @@ const getAmountNumber = (amount: number | string | undefined): number => {
 
 const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
   customer,
+  mode,
   orders,
   onClose,
   onUpdate,
 }) => {
-  const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState<Customer>({
     ...customer,
     address: customer.address || '',
   });
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSaving, setIsSaving] = useState(false);
-  const [displayCustomer, setDisplayCustomer] = useState<Customer>({
-    ...customer,
-    address: customer.address || '',
-  });
 
   useEffect(() => {
-    const normalizedCustomer = {
-      ...customer,
-      address: customer.address || '',
-    };
-    setDisplayCustomer(normalizedCustomer);
-    setFormData(normalizedCustomer);
+    setFormData({ ...customer, address: customer.address || '' });
   }, [customer]);
 
   const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
@@ -83,10 +76,13 @@ const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     const { name, value } = event.target;
-    const newValue =
-      name === 'whatsapp' ? value.replace(/\D/g, '') : value;
-
-    setFormData((previous) => ({ ...previous, [name]: newValue }));
+    setFormData((previous) => ({
+      ...previous,
+      [name]:
+        name === 'whatsapp'
+          ? sanitizeWhatsapp(value, previous.whatsapp)
+          : value,
+    }));
 
     const errorKey = name as keyof FormErrors;
     if (errors[errorKey]) {
@@ -109,6 +105,8 @@ const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
 
     if (!formData.whatsapp.trim()) {
       newErrors.whatsapp = 'Nomor WhatsApp wajib diisi';
+    } else if (!isValidWhatsapp(formData.whatsapp.trim())) {
+      newErrors.whatsapp = WHATSAPP_FORMAT_MESSAGE;
     }
 
     if (!formData.address?.trim()) {
@@ -127,22 +125,13 @@ const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
     setIsSaving(true);
 
     try {
-      const savedCustomer = await onUpdate(customer.id, {
+      await onUpdate(customer.id, {
         name: formData.name.trim(),
         email: formData.email.trim(),
         whatsapp: formData.whatsapp.trim(),
         address: formData.address.trim(),
       });
-
-      const customerToDisplay = {
-        ...formData,
-        ...(savedCustomer || {}),
-      };
-
-      setDisplayCustomer(customerToDisplay);
-      setFormData(customerToDisplay);
-      setErrors({});
-      setIsEditing(false);
+      onClose();
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Terjadi kesalahan';
@@ -152,18 +141,12 @@ const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
     }
   };
 
-  const handleCancel = () => {
-    setFormData({ ...displayCustomer });
-    setErrors({});
-    setIsEditing(false);
-  };
-
-  if (isEditing) {
+  if (mode === 'edit') {
     return (
       <div
         className="modal-overlay"
         onClick={(event) =>
-          event.target === event.currentTarget && handleCancel()
+          event.target === event.currentTarget && onClose()
         }
       >
         <div className="modal-content modal-content--md">
@@ -171,7 +154,7 @@ const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
             <h2 className="modal-title">Edit Data Pelanggan</h2>
             <button
               className="modal-close"
-              onClick={handleCancel}
+              onClick={onClose}
               aria-label="Tutup"
             >
               ✕
@@ -253,7 +236,7 @@ const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
               <button
                 type="button"
                 className="btn-secondary"
-                onClick={handleCancel}
+                onClick={onClose}
                 disabled={isSaving}
               >
                 Batal
@@ -283,7 +266,7 @@ const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
       <div className="modal-content modal-content--lg">
         <div className="modal-header">
           <div>
-            <h2 className="modal-title">{displayCustomer.name}</h2>
+            <h2 className="modal-title">{customer.name}</h2>
             <span
               className={`status-badge ${
                 isCustomerActive ? 'status-active' : 'status-inactive'
@@ -293,21 +276,13 @@ const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
             </span>
           </div>
 
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button
-              className="btn-edit"
-              onClick={() => setIsEditing(true)}
-            >
-              Edit
-            </button>
-            <button
-              className="modal-close"
-              onClick={onClose}
-              aria-label="Tutup"
-            >
-              ✕
-            </button>
-          </div>
+          <button
+            className="modal-close"
+            onClick={onClose}
+            aria-label="Tutup"
+          >
+            ✕
+          </button>
         </div>
 
         <div className="detail-section">
@@ -315,21 +290,21 @@ const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
           <div className="detail-grid">
             <div className="detail-item">
               <span className="detail-label">Email</span>
-              <span className="detail-value">{displayCustomer.email}</span>
+              <span className="detail-value">{customer.email}</span>
             </div>
             <div className="detail-item">
               <span className="detail-label">WhatsApp</span>
-              <span className="detail-value">{displayCustomer.whatsapp}</span>
+              <span className="detail-value">{customer.whatsapp}</span>
             </div>
             <div className="detail-item full-width">
               <span className="detail-label">Alamat</span>
               <span className="detail-value">
-                {displayCustomer.address || '-'}
+                {customer.address || '-'}
               </span>
             </div>
             <div className="detail-item">
               <span className="detail-label">Tanggal Registrasi</span>
-              <span className="detail-value">{displayCustomer.regDate}</span>
+              <span className="detail-value">{customer.regDate}</span>
             </div>
           </div>
         </div>

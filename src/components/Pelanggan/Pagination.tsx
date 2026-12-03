@@ -17,6 +17,7 @@ const Pagination = ({ currentPage, totalPages, onPageChange }: PaginationProps) 
         disabled={currentPage === 1} 
         onClick={() => onPageChange(currentPage - 1)}
       >
+        ← Sebelumnya
       </button>
       <span className="page-info">Halaman {currentPage} dari {totalPages}</span>
       <button 

@@ -28,8 +28,8 @@
 }
 
 .badge--info {
-  background: #DBEAFE;
-  color: #1E40AF;
+  background: var(--color-primary-light);
+  color: var(--color-primary-hover);
 }
 
 .badge--danger {

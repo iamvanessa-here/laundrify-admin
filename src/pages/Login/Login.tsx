@@ -41,7 +41,7 @@ const Login = () => {
         <div className="login-header">
           <div className="login-logo">
             <svg width="40" height="40" viewBox="0 0 28 28" fill="none">
-              <rect width="28" height="28" rx="8" fill="#2563EB" />
+              <rect width="28" height="28" rx="8" style={{ fill: 'var(--color-primary)' }} />
               <path d="M8 14C8 10.686 10.686 8 14 8C17.314 8 20 10.686 20 14C20 17.314 17.314 20 14 20C10.686 20 8 17.314 8 14Z" stroke="white" strokeWidth="1.5" />
               <circle cx="14" cy="14" r="1" fill="white" />
             </svg>

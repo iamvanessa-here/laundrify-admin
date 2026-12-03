@@ -38,12 +38,6 @@
   transition: all 0.2s;
 }
 
-.pesanan__search input:focus {
-  border-color: var(--color-primary);
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-}
-
 @media (max-width: 768px) {
   .pesanan__actions {
     flex-direction: column;
@@ -100,7 +94,7 @@
 }
 
 .btn-primary:hover {
-  background: #1d4ed8;
+  background: var(--color-primary-hover);
 }
 
 .btn-icon {
@@ -167,7 +161,7 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
   border-bottom: 1px solid var(--color-border);
-  background: #fafafa;
+  background: var(--color-table-head);
 }
 
 .data-table td {
