@@ -7,6 +7,8 @@ import { Button, Field, s } from '../components/ui';
 import { markLocal } from '../realtime';
 import { Customer } from '../types';
 
+const MAX_WHATSAPP_LENGTH = 13;
+
 export default function CustomerFormScreen() {
   const nav = useNavigation<any>();
   const existing: Customer | undefined = useRoute<any>().params?.customer;
@@ -22,6 +24,9 @@ export default function CustomerFormScreen() {
     if (!name.trim()) e.name = 'Nama wajib diisi';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) e.email = 'Format email tidak valid';
     if (!whatsapp.trim()) e.whatsapp = 'WhatsApp wajib diisi';
+    else if (!/^\d+$/.test(whatsapp.trim()) || whatsapp.trim().length > MAX_WHATSAPP_LENGTH) {
+      e.whatsapp = `WhatsApp hanya boleh angka, maksimal ${MAX_WHATSAPP_LENGTH} digit`;
+    }
     setErrors(e);
     if (Object.keys(e).length) return;
 
@@ -45,7 +50,14 @@ export default function CustomerFormScreen() {
     <ScrollView style={s.screen} contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
       <Field label="Nama" value={name} onChangeText={setName} error={errors.name} />
       <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" error={errors.email} />
-      <Field label="WhatsApp" value={whatsapp} onChangeText={setWhatsapp} keyboardType="phone-pad" error={errors.whatsapp} />
+      <Field
+        label="WhatsApp"
+        value={whatsapp}
+        onChangeText={(value) => setWhatsapp(value.replace(/\D/g, '').slice(0, MAX_WHATSAPP_LENGTH))}
+        keyboardType="phone-pad"
+        maxLength={MAX_WHATSAPP_LENGTH}
+        error={errors.whatsapp}
+      />
       <Field label="Alamat" value={address} onChangeText={setAddress} multiline />
       <Button icon="check" title={saving ? 'Menyimpan...' : 'Simpan'} onPress={submit} loading={saving} />
     </ScrollView>
