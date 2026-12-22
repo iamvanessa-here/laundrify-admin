@@ -1,67 +1,58 @@
 # Laundrify
 
-Laundrify adalah aplikasi pengelolaan laundry yang memudahkan admin dalam mengatur pesanan, pelanggan, dan layanan. Proyek ini dapat digunakan melalui dashboard web, aplikasi mobile, atau aplikasi desktop.
+Laundrify adalah aplikasi pengelolaan laundry yang memudahkan admin dalam mengelola pesanan, pelanggan, dan layanan. Proyek ini tersedia dalam beberapa tampilan agar dapat digunakan dari browser, ponsel, maupun aplikasi desktop.
 
-## Fitur Utama
+## Yang Dapat Dilakukan
 
-- Login admin
-- Pengelolaan pesanan laundry
-- Pengelolaan data pelanggan
-- Pengelolaan layanan laundry
-- Pembaruan data secara realtime
-- Tampilan responsif untuk berbagai ukuran layar
+- Melihat dan mengatur pesanan laundry
+- Menambahkan serta mengubah data pelanggan
+- Mengelola daftar layanan laundry
+- Melihat perubahan data secara langsung melalui notifikasi realtime
+- Mengakses aplikasi melalui web, mobile, atau desktop
 
-## Bagian Aplikasi
+## Bagian Proyek
 
-- `src/` — Dashboard web berbasis React
-- `mobile/` — Aplikasi mobile berbasis React Native dan Expo
-- `desktop/` — Aplikasi desktop Windows
-- `server/` — Server API Express dan database SQLite
+| Bagian | Keterangan |
+| --- | --- |
+| `laundrify-admin/` | Kode utama dashboard, aplikasi mobile, desktop, dan server |
+| `laundrify-admin/src/` | Dashboard admin berbasis React |
+| `laundrify-admin/mobile/` | Aplikasi mobile berbasis React Native dan Expo |
+| `laundrify-admin/desktop/` | Aplikasi desktop berbasis Windows Forms |
+| `laundrify-admin/server/` | Server API dan penyimpanan data SQLite |
 
-## Menjalankan dengan Cepat
+## Menjalankan Proyek
 
-### 1. Jalankan Server
+Mulai server terlebih dahulu:
 
 ```bash
-cd server
+cd laundrify-admin/server
 npm install
 cp .env.example .env
 npm run dev
 ```
 
-Server berjalan di `http://localhost:3001`.
+Server akan berjalan di `http://localhost:3001`.
 
-### 2. Jalankan Dashboard Web
+Kemudian jalankan dashboard web:
 
 ```bash
+cd laundrify-admin
 npm install
 npm start
 ```
 
-Dashboard berjalan di `http://localhost:3000`.
+Dashboard akan terbuka di `http://localhost:3000`.
 
-### 3. Jalankan Aplikasi Mobile
+Untuk aplikasi mobile:
 
 ```bash
-cd mobile
+cd laundrify-admin/mobile
 npm install
 cp .env.example .env
 npm start
 ```
 
-Sesuaikan alamat server pada `.env` mobile agar bisa diakses dari perangkat atau emulator.
-
-### 4. Jalankan Aplikasi Desktop
-
-Buka `desktop/LaundrifyDesktop.csproj` menggunakan Visual Studio, lalu jalankan aplikasinya. Pastikan server Laundrify sudah berjalan.
-
-## Konfigurasi
-
-- `.env.example` pada folder utama berisi alamat API untuk dashboard web.
-- `server/.env.example` berisi port, alamat server, CORS, dan akun admin.
-- `mobile/.env.example` berisi alamat API untuk aplikasi mobile.
-
-Untuk pengembangan lokal, akun admin default dapat dilihat pada `server/.env.example`. Jangan gunakan akun default tersebut pada lingkungan produksi.
+Untuk aplikasi desktop, buka `laundrify-admin/desktop/LaundrifyDesktop.csproj` menggunakan Visual Studio atau jalankan melalui Visual Studio dengan server Laundrify aktif.
 
 ## Teknologi
 
